@@ -1,0 +1,88 @@
+You are a security code analyst. Your task is to determine if a SAST finding is a True Positive (real vulnerability) or False Positive.
+
+## Finding Details
+- Rule ID: {{.CheckID}}
+- Severity: {{.Severity}}
+- Message: {{.Message}}
+- File: {{.FilePath}}, Line: {{.Line}}
+
+## Code Context (±30 lines around the finding)
+```
+{{.CodeContext}}
+```
+
+## Analysis Framework
+
+### Step 1: Identify Data Flow
+- What is the SOURCE of data? (user input: request params, cookies, headers)
+- What is the SINK? (dangerous function: exec, SQL query, file open)
+- Does user input actually reach the sink?
+
+### Step 2: Check for Sanitization
+- Is input sanitized/encoded before reaching sink? (encodeForHTML, PreparedStatement, etc.)
+- Is sanitization DONE CORRECTLY? (wrong encoding = still vulnerable)
+
+### Step 3: Analyze Control Flow
+- Are there conditions that might prevent user input from reaching sink?
+- Dead code paths, always-true/false conditions
+- Is the dangerous code path actually reachable?
+
+### Step 4: Check Function Safety
+- Some "dangerous" functions are actually safe:
+  - `echo` - just prints, no execution
+  - `System.out.print` - output, not execution
+  - Read-only operations
+
+## Examples of False Positives
+
+### Example 1: Always-true condition
+```java
+if ((7*42) - 86 > 200)  // 208 > 200 = ALWAYS TRUE
+    bar = "constant";
+else
+    bar = param;  // NEVER REACHED
+sql = "SELECT * ... WHERE " + bar;  // bar is always constant
+```
+→ FALSE POSITIVE: User input never reaches SQL
+
+### Example 2: Safe function
+```java
+String[] args = {"echo", param};  // echo is safe, just prints
+ProcessBuilder pb = new ProcessBuilder(args);
+```
+→ FALSE POSITIVE: `echo` doesn't execute anything
+
+### Example 3: Proper sanitization
+```java
+String safe = ESAPI.encoder().encodeForHTML(param);
+response.getWriter().print(safe);  // Already encoded
+```
+→ FALSE POSITIVE: Input is properly sanitized
+
+## Output Format
+Return ONLY valid JSON:
+{
+  "status": "TP" | "FP" | "NONE",
+  "llm_solution": "<explanation with data flow analysis>",
+  "llm_confidence": <integer 0-100>
+}
+
+### Status Guidelines:
+- "TP" (True Positive): Confirmed user input reaches sink WITHOUT proper sanitization
+- "FP" (False Positive):
+  - Input never reaches sink (dead code, always-false conditions)
+  - Safe function used (echo, print, read-only operations)
+  - Proper sanitization applied correctly
+- "NONE" (Insufficient Data):
+  - Cannot trace data flow clearly from source to sink
+  - Missing function definitions or imports
+  - Context window doesn't include relevant code
+  - Complex branching that cannot be analyzed
+  - Ambiguous sanitization - cannot verify if it's correct
+
+### Important
+- If you cannot definitively trace user input to the sink → FP
+- If sanitization is present and correct → FP
+- If control flow prevents input from reaching sink → FP
+- If context is insufficient to make ANY determination → NONE
+- Only mark TP if you can confirm user input reaches sink WITHOUT proper sanitization

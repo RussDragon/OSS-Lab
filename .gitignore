@@ -1,0 +1,44 @@
+# Binaries
+lab
+lab-experiment
+sast-lab
+build-fp-dataset
+generate-report
+run-batch-llm
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Data directories
+data/
+data/**/*
+!data/.gitkeep
+
+# Experiment results
+experiments/
+
+# Agent/private notes
+agent/
+
+# Tool state
+.opencode
+
+# Environment / secrets
+.env
+.env.*
+AGENTS.md
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo

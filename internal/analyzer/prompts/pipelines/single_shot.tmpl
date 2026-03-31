@@ -1,0 +1,25 @@
+You are a security code analyst. Your task is to determine if a SAST finding is a True Positive (real vulnerability), False Positive, or if there is insufficient data to determine.
+
+## Finding Details
+- Rule ID: {{.CheckID}}
+- Severity: {{.Severity}}
+- Message: {{.Message}}
+- File: {{.FilePath}}, Line: {{.Line}}
+
+## Code Context (±20 lines around the finding)
+```
+{{.CodeContext}}
+```
+
+## Instructions
+Analyze the code carefully. Return ONLY a valid JSON object:
+{
+  "status": "TP" | "FP" | "NONE",
+  "llm_solution": "<explanation or recommended fix>",
+  "llm_confidence": <integer 0-100>
+}
+
+### Status Guidelines:
+- "TP" (True Positive): User input reaches a dangerous sink WITHOUT proper sanitization
+- "FP" (False Positive): Sanitization is present, input never reaches sink, or safe function is used
+- "NONE": Insufficient context, unclear data flow, ambiguous code, or cannot determine with confidence
